@@ -69,7 +69,7 @@ inline bool profile(){
     auto nt=reinterpret_cast<IMAGE_NT_HEADERS64*>(base+dos->e_lfanew);
     log("exe stamp=%x size=%x",unsigned(nt->FileHeader.TimeDateStamp),unsigned(nt->OptionalHeader.SizeOfImage));
     if(nt->OptionalHeader.SizeOfImage<0x2B0D920) return false;
-    for(Ptr off:{0x717008,0x7435D0,0x753490,0x9BA8D0,0xB65210,0x2A0FF68,0x2A10420,
+    for(Ptr off:{0x717008,0x7435D0,0x753490,0x9BA8D0,0x9BA928,0xB65210,0x2A0FF68,0x2A10420,
                  0x2A171C8,0x2A23598,0x2A23950,0x2B0D720,0x716884,0x2A0F830,0x2A0F7DC})
         if(!accessible(base+off,off==0x2B0D720?512:32)) return false;
     if(!matches(0x17B710,{0x40,0x53,0x48,0x83,0xEC,0x20,0x48,0x8B,0xD9}) ||
@@ -81,9 +81,13 @@ inline bool profile(){
     log("VM new=%d strike=%d release=%d",!!createAttack,!!strike,!!releaseAttack);
     return createAttack && strike && releaseAttack;
 }
+#ifdef KH_TEST_SCENE
+inline bool valid(Ptr p){return p!=0;}
+#else
 inline bool valid(Ptr p){
     return reinterpret_cast<bool(*)(Ptr)>(base+0x3BA720)(p);
 }
+#endif
 inline bool sheetValid(Ptr p){
     return p>=base+0x2A17290 && p<base+0x2A23810 && (p-base-0x2A17290)%0x278==0
         && accessible(p,0x278);
@@ -98,24 +102,34 @@ inline bool actor(Ptr p,Actor& a){
     return a.pos.valid()&&a.maxHP>0&&a.maxHP<1000000&&a.hp<=a.maxHP;
 }
 enum class State { Away, Paused, Invalid, Ready };
+inline const char* rejected="none";
+inline State reject(const char* check){
+    if(std::strcmp(rejected,check)!=0) log("capture rejected: %s",check);
+    rejected=check;return State::Invalid;
+}
 inline State capture(Scene& s){
     if(!at<Byte>(0x9BA8D0)||at<Byte>(0x717008)==255||at<Ptr>(0x9BA928)) return State::Away;
     s.room=at<unsigned short>(0x717008);
     if(at<u32>(0x716884)!=1||at<Byte>(0x7435D0)!=255||at<u32>(0xB65210)==3) return State::Paused;
     Ptr head=at<Ptr>(0x2A171C8);
-    if(!accessible(head,0xA98)||!actor(head,s.player)||s.player.hp<=0||
-       s.player.sheet!=base+0x2A23598 || head!=at<Ptr>(0x2A10420)) return State::Invalid;
+    if(!accessible(head,0xA98)) return reject("no actor list");
+    if(!actor(head,s.player)) return reject("player handle, sheet, flags or actor validity");
+    if(s.player.hp<=0) return reject("player HP");
+    if(s.player.sheet!=base+0x2A23598) return reject("unexpected player sheet");
+    if(head!=at<Ptr>(0x2A10420)) return reject("player is not spawn trigger");
     s.mp=read<int>(s.player.sheet+0x180);
     s.maxMP=read<int>(s.player.sheet+0x184);
     Ptr p=head;
     for(int n=0;p && n<512;++n){
-        if(!accessible(p,0xA98)) return State::Invalid;
+        if(!accessible(p,0xA98)) return reject("actor memory");
         if(p!=head&&read<u32>(p+0x4DC)==2&&s.count<80 && actor(p,s.foes[s.count])) ++s.count;
         auto next=read<u32>(p+0xA90);
         p=decode(next);
-        if(next && !p) return State::Invalid;
+        if(next && !p) return reject("next handle");
     }
-    return p?State::Invalid:State::Ready;
+    if(p) return reject("actor cycle or list limit");
+    rejected="none";
+    return State::Ready;
 }
 inline void info(const char* fmt,...){
     char line[120]{};
@@ -143,7 +157,7 @@ inline bool spend(const Scene& s,int cost){
     return InterlockedCompareExchange(reinterpret_cast<volatile LONG*>(p),s.mp-cost,s.mp)==s.mp;
 }
 inline bool hit(const Scene& s,const Actor& e,int param){
-    if(!current(e)||!current(s.player)||read<u32>(e.ptr+0x4DC)!=2) return false;
+    if(!supported||!current(e)||!current(s.player)||read<u32>(e.ptr+0x4DC)!=2) return false;
     if(createAttack!=trap(10,0x40000004)||strike!=trap(17,4)||releaseAttack!=trap(13,1)){
         supported=false;log("VM table changed");return false;
     }

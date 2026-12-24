@@ -1,3 +1,6 @@
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
 #include "../src/combat.hpp"
 #include <cassert>
 #include <vector>
