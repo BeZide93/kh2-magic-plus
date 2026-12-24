@@ -1,0 +1,11 @@
+/build/
+/out/
+*.dll
+*.obj
+*.pdb
+*.lib
+*.exp
+*.log
+*.tmp
+*.sav
+.vs/
