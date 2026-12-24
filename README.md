@@ -35,3 +35,7 @@ The spells select targets geometrically and use existing attack parameters. No l
 MSVC x64 and CMake 3.20+. See [CI](.github/workflows/build.yml) for exact commands. Portable tests can run with `g++ -std=c++20 tests/test.cpp -o test && ./test`. The loader smoke test runs in a foreign executable and must stay inert. No external runtime library besides Windows and the host.
 
 See [ROADMAP.md](ROADMAP.md) for milestones and evidence.
+
+## Optional host build
+
+The [separate host workflow](../../actions/workflows/host.yml) builds upstream KingdomAPI commit [2215153](https://github.com/TopazTK/KingdomAPI/tree/2215153e9cc47ec079c0bba9efc508abb26da9bb) with MSVC v143. Both plugins share one host at `dll/KingdomAPI.dll`. The archive contains its source and license. Use only one host. The upstream host itself patches menus, file handling and save checks at startup, even when both plugins are in diagnostic mode. Keep a backup and test the host in isolation first.

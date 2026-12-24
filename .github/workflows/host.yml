@@ -1,0 +1,32 @@
+name: Build pinned KingdomAPI host
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/host.yml'
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: TopazTK/KingdomAPI
+          ref: 2215153e9cc47ec079c0bba9efc508abb26da9bb
+          persist-credentials: false
+      - uses: microsoft/setup-msbuild@v2
+      - name: Build upstream release configuration
+        run: msbuild KingdomAPI.vcxproj /p:Platform=x64 /p:Configuration=Release /p:PlatformToolset=v143 /p:OutDir="$pwd/out/dll/"
+      - name: Bundle matching source and license
+        run: |
+          if (!(Test-Path out/dll/KingdomAPI.dll)) { throw "Missing DLL" }
+          git archive --format=zip --output=out/KingdomAPI-source.zip HEAD
+          Copy-Item LICENSE out/LICENSE
+          Copy-Item README.md out/README.md
+          Get-ChildItem out/dll -Exclude KingdomAPI.dll | Remove-Item -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KingdomAPI-host-2215153-x64
+          path: out/
+          if-no-files-found: error
