@@ -112,6 +112,14 @@ int main(int argc, char** argv) {
     press(0);
     press(modifier | Pad::DOWN);
     assert(f->messages == shown);
+    char replacement{};
+    press(0);
+    press(toggle);
+    assert(f->messages == shown + 1);
+    f->sora = &replacement;
+    press(0);
+    press(modifier | Pad::DOWN);
+    assert(f->messages == shown + 1);
     assert(!fs::exists(path.string() + ".sav"));
     std::ifstream in(log);
     std::string history((std::istreambuf_iterator<char>(in)), {});

@@ -1,35 +1,22 @@
 # Magic Plus roadmap
 
-Status for 0.1.0. Checked boxes describe code or offline tests. In-game verification has its own entries.
+## 0.2.0 preview · Original KingdomAPI v2
 
-## Phase 1 — Host and diagnosis
+- [x] Replace the Steam address map, VM traps and XInput polling with non-rerouting imports. Use priority 1 and a distinct binary label.
+- [x] Log field transitions and inspect six stock command slots with YS::MAGIC::GetCommand.
+- [x] Display the independent Magic II catalog, costs and timing in the optional information window.
+- [x] Test plugin load, missing bindings, input edges, blocked frames and room changes with a test host. Compare requested export names with the pinned upstream DLL in Windows CI.
+- [ ] Verify on KH2FM. Check logged room numbers, menu and event gates, stock IDs before and after browsing, Western text, Drive Forms, death and resume.
+- [ ] Verify coexistence with Survivors and test Panacea under ARM64 Proton.
 
-- [x] KingdomAPI game 2 / version 2 exports, Windows build, profile checks and diagnostic log
-- [ ] Verify actual Steam startup, room changes, pause, death and resume
-- [ ] Verify ARM64 Proton with Panacea and existing Lua bindings
+## Variant B · Casting
 
-## Phases 2 and 5 — Variant B
+- [x] Keep the separate six-spell catalog, targeting patterns, cooldowns and cost checks in combat.hpp. The offline tests exercise these mechanics.
+- [ ] Identify a supported command dispatch and target path. Inspect YS::PLAYER::_OVR_exec_command_player and the original spell scripts before considering a reroute. A command lookup alone cannot cast a spell.
+- [ ] Prototype one Ice Lance with a verified API or game-script path. Prove one MP debit on success, zero on failure, target validity, damage and cleanup over 100 casts.
+- [ ] Connect the other five spells. Test immunity, cancellation and all six original spells.
+- [ ] Integrate with native command navigation and shortcuts, resolve input conflicts, then add unlocks, distinct effects and motions.
 
-- [x] Independent catalog, six targeting patterns, separate cooldowns, live MP check and charge
-- [x] Magic II selection in the native information bar and gamepad controls
-- [x] Steam VM adapter for attack creation, targeted strike and destruction
-- [x] Offline coverage for target geometry, cost, cooldown, cancellation of failed starts and all six patterns
-- [ ] Prove actual damage and exactly one MP charge per cast. Compare all six stock spells before and after
-- [ ] Verify Drive Forms, hit immunity and repeated casts. Check whether attack resources are freed after 100 casts
-- [ ] Integrate with native command cursor and block conflicting game input
-- [ ] Add distinct PAX, casting motions, unlock progression and shortcut assignment
+## References
 
-## Shared combat code
-
-[Survivors](https://github.com/BeZide93/kingdom-hearts-survivors) uses the same source snapshot. Keep combat.hpp and steam.hpp in sync when changing the adapter. Both plugins build independently.
-
-## Evidence and assumptions
-
-- [KingdomAPI loader](https://github.com/TopazTK/KingdomAPI/blob/mother/main.cpp) and [Magic interface](https://github.com/TopazTK/KingdomAPI/blob/mother/include/kingdom2/yasui/libys/magic.h)
-- [OpenKH battle data](https://openkh.dev/kh2/file/type/00battle.html) and [BDX references](https://github.com/thundrio-kh/kh2-ai-decomp/tree/b89a02966494aab1b5feeb80a75e503fd6d80e93/bdscript/magic). Attack parameter candidates 248, 249 and 502 come from spell scripts.
-- [Steam actor layout](https://github.com/TCM-Murray/Kingdom-Hearts-II-Coop-Multiplayer/blob/0bac33afbd8cc2c9d76750a102a52ab0cf9847fb/src/dll/game.hpp) and [VM conventions](https://github.com/TCM-Murray/Kingdom-Hearts-II-Coop-Multiplayer/blob/0bac33afbd8cc2c9d76750a102a52ab0cf9847fb/src/dll/world_census.cpp). The plugin assumes these offsets match the game loaded by KingdomAPI. Signature checks reject known mismatches, but cannot prove compatibility. No PS2 address is used.
-
-## Verification history
-
-- [x] 2026-12-24 · [Windows x64 build and DLL load test](https://github.com/BeZide93/kh2-magic-plus/actions/runs/51591609440). [Upstream host build](https://github.com/BeZide93/kh2-magic-plus/actions/runs/51592333355) also passed. The host has not been started inside KH2.
-- [x] Added a Windows memory fixture for actor handles, field and menu gates, invalid lists and compare-and-swap MP debit. See [CI](https://github.com/BeZide93/kh2-magic-plus/actions/workflows/build.yml) for the latest results.
+The previous 0.1.0 Steam adapter was unverified in-game. Its raw calls are retired in this preview. Follow the [Windows checks](https://github.com/BeZide93/kh2-magic-plus/actions/workflows/build.yml) and [host source](https://github.com/TopazTK/KingdomAPI/tree/2215153e9cc47ec079c0bba9efc508abb26da9bb/include/kingdom2). The [spell scripts](https://github.com/thundrio-kh/kh2-ai-decomp/tree/b89a02966494aab1b5feeb80a75e503fd6d80e93/bdscript/magic) supply candidate attack parameters only. Keep the shared combat and import helpers aligned with [Survivors](https://github.com/BeZide93/kingdom-hearts-survivors).

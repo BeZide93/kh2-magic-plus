@@ -22,6 +22,10 @@ jobs:
       - run: cmake --build build --config Release
       - run: ctest --test-dir build -C Release --verbose
       - run: cmake --install build --config Release --prefix out
+      - name: Verify the package contains only the plugin DLL
+        run: |
+          $dlls = @(Get-ChildItem out -Recurse -Filter *.dll)
+          if ($dlls.Count -ne 1 -or $dlls[0].Name -ne "MagicPlus.dll") { throw "Unexpected package" }
       - uses: actions/upload-artifact@v4
         with:
           name: MagicPlus-KAPI-preview-x64

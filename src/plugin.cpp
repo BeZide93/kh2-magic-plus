@@ -27,8 +27,9 @@ struct MagicPlus {
         else if (tap & Pad::LEFT) selected = (selected + kh::spells - 1) % kh::spells;
         else if (tap & Pad::DOWN) {
             const auto& spell = kh::book[selected];
-            kapi::info("Preview   %s\n%d hits   %d.%ds cooldown", spell.name,
-                       spell.hits, spell.cooldown / 1000, spell.cooldown / 100 % 10);
+            kapi::info("Preview   %s\n%d %s   %d.%ds cooldown", spell.name,
+                       spell.hits, spell.spacing ? "pulses" : "targets",
+                       spell.cooldown / 1000, spell.cooldown / 100 % 10);
             return;
         } else return;
         const auto& spell = kh::book[selected];

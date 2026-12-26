@@ -15,7 +15,10 @@ if(MSVC)
     set_property(TARGET MagicPlus PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
     add_executable(host_test tests/host.cpp)
     add_library(test_host SHARED tests/fake.cpp)
-    set_target_properties(test_host PROPERTIES OUTPUT_NAME KingdomAPI)
+    set_target_properties(test_host PROPERTIES
+        OUTPUT_NAME KingdomAPI
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/fixtures")
+    add_dependencies(host_test test_host ${PROJECT_NAME})
     set(KAPI_REFERENCE "" CACHE FILEPATH "Optional unmodified KingdomAPI.dll for ABI tests")
     add_test(NAME loader COMMAND host_test $<TARGET_FILE:${PROJECT_NAME}>
              $<TARGET_FILE:test_host> ${KAPI_REFERENCE})
