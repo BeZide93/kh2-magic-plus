@@ -7,12 +7,27 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - run: cmake -S . -B build -A x64
+      - uses: actions/checkout@v4
+        with:
+          repository: TopazTK/KingdomAPI
+          ref: 2215153e9cc47ec079c0bba9efc508abb26da9bb
+          path: upstream
+          persist-credentials: false
+      - uses: microsoft/setup-msbuild@v2
+      - name: Build unmodified host for export checks only
+        run: |
+          msbuild upstream/KingdomAPI.vcxproj /p:Platform=x64 /p:Configuration=Release /p:PlatformToolset=v143 /p:OutDir="$pwd/reference/"
+          if (!(Test-Path reference/KingdomAPI.dll)) { throw "Missing reference DLL" }
+      - run: cmake -S . -B build -A x64 "-DKAPI_REFERENCE=$pwd/reference/KingdomAPI.dll"
       - run: cmake --build build --config Release
-      - run: ctest --test-dir build -C Release --output-on-failure
+      - run: ctest --test-dir build -C Release --verbose
       - run: cmake --install build --config Release --prefix out
+      - name: Verify the package contains only the plugin DLL
+        run: |
+          $dlls = @(Get-ChildItem out -Recurse -Filter *.dll)
+          if ($dlls.Count -ne 1 -or $dlls[0].Name -ne "MagicPlus.dll") { throw "Unexpected package" }
       - uses: actions/upload-artifact@v4
         with:
-          name: MagicPlus-x64
+          name: MagicPlus-KAPI-preview-x64
           path: out/
           if-no-files-found: error

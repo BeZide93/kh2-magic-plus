@@ -1,41 +1,30 @@
 # KH2 Magic Plus
 
-Experimental KingdomAPI v2 plugin for KH2FM on Windows x64, Steam profile only. Uses its own spell registry, menu state, cooldowns and hit scheduling. The six native spell slots are untouched. This preview uses the INFORMATION bar for Magic II. It does not yet add a tab inside the stock command list.
+KingdomAPI v2 migration preview for KH2FM on Windows x64. Variant B keeps the six extra spells in an independent Magic II catalog. This build can inspect the original command IDs and display the catalog. Casting, live MP costs, damage and shortcuts are still pending.
 
-## Installation and first test
+## First test
 
-1. Install [KingdomAPI](https://github.com/TopazTK/KingdomAPI) as the host in the OpenKH mod root's `dll` directory. This repository does not distribute the host or game files.
-2. Extract the [Windows build artifact](../../actions) into that mod root. Check that `dll/kingdomapi/MagicPlus.dll` and `MagicPlus.ini` are together. Configuration is read once on launch. Back up your INI before updating.
-3. Start with `EnableGameplay=0`. Use a separate test save, enter a normal field battle and press F6. Inspect `dll/kingdomapi/MagicPlus.log`. A supported session reports a matched profile, state 3, plausible MP and at least one foe in battle. No log usually means the host did not load the DLL or the folder is unwritable. Stop if the profile or scene checks fail.
-4. Only after a clean diagnostic, set `EnableGameplay=1` and restart. Try Ice Lance on one normal foe, inspect the ATKP line and compare the MP change. Do not save during testing. The code calls experimental native functions and can crash. Switch back to 0 or remove the plugin to disable.
-5. For Proton, use the same Windows x64 DLL inside the prefix. ARM translation, Steam Deck and other mods have not been tested.
+1. Use the original [KingdomAPI](https://github.com/TopazTK/KingdomAPI/tree/2215153e9cc47ec079c0bba9efc508abb26da9bb) in the active OpenKH mod root at `dll/KingdomAPI.dll`. Close KH2 and back up your previous plugin and INI outside the plugin directory.
+2. Extract the MagicPlus-KAPI-preview-x64 artifact into that root. Keep exactly one copy of `dll/kingdomapi/MagicPlus.dll` with `MagicPlus.ini` beside it. Leave `Preview=0` for the first run. The old EnableGameplay key is ignored.
+3. Enter a field with Sora on a test save. Hold L3 and tap D-pad Up once. Inspect `dll/kingdomapi/MagicPlus.log` for the latest session, eight symbol results, `mode=diagnostic`, the world and room, then six stock command IDs. An ID can be zero. Confirm the results against your spell unlocks.
+4. Open and close a menu and change rooms. Check the log for blocked state and room changes. If a symbol is missing, a fault appears or field state looks wrong, stop here and keep the log. If no log appears, check the active mod path, folder permissions and that the host loaded the plugin.
+5. For the information bar preview, set `Preview=1` under `[Mod]` and restart. Hold L3 and tap Up to open or close, Left or Right to browse and Down to inspect the planned pulse or target limit and cooldown. A room or player change resets the selection. Compare the stock command IDs before and after browsing.
 
-| Action | Keyboard | XInput controller 1 |
-|---|---|---|
-| Open or close Magic II | F6 | Hold L3 and tap Up |
-| Previous or next | Left or Right | Hold L3 and tap Left or Right |
-| Cast | Enter | Hold L3 and tap Down |
-| Cancel | Esc | Hold L3 and tap B |
+The preview uses the game's pad state and Western message encoding. It does not consume controller input, so normal game actions can also fire. There are no F-key or XInput shortcuts. Set Preview back to 0 and restart for diagnostics, or remove the plugin DLL to unload it on next launch.
 
-These inputs are observed, not consumed. Native bindings can also fire. The menu closes on pause. Costs leave at least 1 MP to avoid interfering with MP Charge.
+## Runtime and tests
 
-| Spell | MP | Cooldown | Targeting |
-|---|---:|---:|---|
-| Chain Lightning | 16 | 2 s | Up to four distinct nearby enemies in sequence |
-| Firestorm | 22 | 4 s | Five pulses around the player, up to four targets per pulse |
-| Ice Lance | 12 | 1.5 s | Up to five targets along the nearest enemy's direction |
-| Frost Nova | 18 | 2.4 s | Up to eight enemies near the player |
-| Flare | 26 | 3.5 s | Delayed blast at the first target's starting position |
-| Thunder Rain | 28 | 4.5 s | Six nearest-target pulses |
+The plugin links symbols through the [KingdomAPI non-rerouting interface](https://codeberg.org/TopazTK/KingdomAPI/wiki/Getting-Started) during initialization. There is no Steam address fallback. Missing core imports leave the callback inactive. A missing information window only disables the preview. Initialization keeps the module loaded because the pinned host can retain callbacks after unloading a rejected binary.
 
-The spells select targets geometrically and use existing attack parameters. No line-of-sight test, unique spell animations or custom PAX files yet. A strike request does not guarantee damage. Compare HP before and after against the actual game. A value of -1 means the actor was no longer readable as a live target.
+Use MSVC x64 and CMake 3.20+ with C++20. Run these commands from the repository root.
 
-## Development
+```powershell
+cmake -S . -B build -A x64
+cmake --build build --config Release
+ctest --test-dir build -C Release --verbose
+cmake --install build --config Release --prefix out
+```
 
-MSVC x64 and CMake 3.20+. See [CI](.github/workflows/build.yml) for exact commands. Portable tests can run with `g++ -std=c++20 tests/test.cpp -o test && ./test`. The loader smoke test runs in a foreign executable and must stay inert. No external runtime library besides Windows and the host.
+Only install from `out/`. The build directory contains a test double named KingdomAPI.dll that must never go into the game. CI builds the pinned upstream separately and checks its export table without executing its initialization code. For that check locally, add `-DKAPI_REFERENCE=C:/path/to/KingdomAPI.dll` while configuring. Other compilers build the portable mechanics tests only.
 
-See [ROADMAP.md](ROADMAP.md) for milestones and evidence.
-
-## Optional host build
-
-The [separate host workflow](../../actions/workflows/host.yml) builds upstream KingdomAPI commit [2215153](https://github.com/TopazTK/KingdomAPI/tree/2215153e9cc47ec079c0bba9efc508abb26da9bb) with MSVC v143. Both plugins share one host at `dll/KingdomAPI.dll`. The archive contains its source and license. Use only one host. The upstream host itself patches menus, file handling and save checks at startup, even when both plugins are in diagnostic mode. Keep a backup and test the host in isolation first.
+See [ROADMAP.md](ROADMAP.md) for what still needs testing inside KH2, including Proton.
